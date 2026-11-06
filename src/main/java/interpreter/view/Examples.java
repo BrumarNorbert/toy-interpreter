@@ -35,5 +35,10 @@ public final class Examples {
                                     new AssignStmt("v", new ValueExp(new IntValue(3)))),
                                     new PrintStmt(new VarExp("v"))))));
 
-    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3);
+    // LabEx: bool a; a = 2; print(a)
+    public static final IStmt LAB_EX = new CompStmt(new VarDeclStmt("a", new BoolType()),
+            new CompStmt(new AssignStmt("a", new ValueExp(new IntValue(2))),
+                    new PrintStmt(new VarExp("a"))));
+
+    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, LAB_EX);
 }

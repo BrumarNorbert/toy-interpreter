@@ -37,7 +37,7 @@ public class TextMenu {
     }
 
     private void printMenu() {
-        System.out.println("\n=== Toy interpreter ===");
+        System.out.println("\n---------- Toy interpreter ----------");
         System.out.println("1. Select a program" + (selected >= 0 ? " (selected: Ex" + (selected + 1) + ")" : ""));
         System.out.println("2. Run the selected program");
         System.out.println("0. Exit");
