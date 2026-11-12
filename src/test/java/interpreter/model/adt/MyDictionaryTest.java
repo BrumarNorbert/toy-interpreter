@@ -31,4 +31,23 @@ class MyDictionaryTest {
     @Test void updateOfMissingKeyThrows() {
         assertThrows(ADTException.class, () -> dict.update("x", 1));
     }
+
+    @Test void removeDeletesTheKey() throws ADTException {
+        dict.put("a", 1);
+        dict.remove("a");
+        assertFalse(dict.isDefined("a"));
+    }
+
+    @Test void removeOfMissingKeyThrows() {
+        assertThrows(ADTException.class, () -> dict.remove("x"));
+    }
+
+    @Test void toMapIsAReadOnlyCopy() {
+        dict.put("a", 1);
+        var copy = dict.toMap();
+        assertEquals(1, copy.get("a"));
+        assertThrows(UnsupportedOperationException.class, () -> copy.put("b", 2));
+        dict.put("c", 3);
+        assertFalse(copy.containsKey("c"));
+    }
 }

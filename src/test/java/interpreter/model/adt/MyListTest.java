@@ -23,4 +23,14 @@ class MyListTest {
         assertThrows(ADTException.class, () -> list.get(1));
         assertThrows(ADTException.class, () -> list.get(-1));
     }
+
+    @Test void toListKeepsInsertionOrder() {
+        list.add(10); list.add(20); list.add(30);
+        assertEquals(java.util.List.of(10, 20, 30), list.toList());
+    }
+
+    @Test void toListIsReadOnly() {
+        list.add(1);
+        assertThrows(UnsupportedOperationException.class, () -> list.toList().add(2));
+    }
 }

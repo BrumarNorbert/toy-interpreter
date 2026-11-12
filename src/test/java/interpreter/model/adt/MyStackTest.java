@@ -34,4 +34,12 @@ class MyStackTest {
         stack.push(1); stack.push(2);
         assertEquals("{2 | 1}", stack.toString());
     }
+
+    @Test void toListIsTopFirstAndDoesNotChangeTheStack() throws ADTException {
+        stack.push(1); stack.push(2); stack.push(3);
+        assertEquals(java.util.List.of(3, 2, 1), stack.toList());
+        assertEquals(3, stack.pop());
+    }
+
+    @Test void toListOfEmptyStackIsEmpty() { assertTrue(stack.toList().isEmpty()); }
 }

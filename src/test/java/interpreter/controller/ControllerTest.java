@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
-import interpreter.model.adt.*;
 import interpreter.model.stmt.*;
 import interpreter.model.value.*;
 import interpreter.repository.Repository;
@@ -14,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 class ControllerTest {
     private static PrgState newState(IStmt program) {
-        return new PrgState(new MyStack<>(), new MyDictionary<>(), new MyList<>(), program);
+        return PrgState.of(program);
     }
 
     private static PrgState run(IStmt program) throws MyException {
@@ -55,5 +54,11 @@ class ControllerTest {
         c.oneStep(state); // S1: CompStmt -> pushes two statements
         assertFalse(state.getExeStack().isEmpty());
         assertEquals(0, state.getOut().size());
+    }
+
+    @Test void labExampleThrowsTypeMismatch() {
+        var ex = assertThrows(StatementException.class, () -> run(Examples.EX4));
+        assertEquals("declared type of variable a and type of the assigned expression do not match",
+                ex.getMessage());
     }
 }

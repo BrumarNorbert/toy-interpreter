@@ -1,7 +1,6 @@
 package interpreter;
 
 import interpreter.model.PrgState;
-import interpreter.model.adt.*;
 import interpreter.model.exp.*;
 import interpreter.model.stmt.*;
 import interpreter.model.value.*;
@@ -11,7 +10,7 @@ public final class TestUtil {
 
     /** A state with empty ExeStack, SymTable and Out (the nop pushed by the constructor is popped). */
     public static PrgState freshState() {
-        PrgState s = new PrgState(new MyStack<>(), new MyDictionary<>(), new MyList<>(), new NopStmt());
+        PrgState s = PrgState.of(new NopStmt());
         try { s.getExeStack().pop(); } catch (Exception e) { throw new IllegalStateException(e); }
         return s;
     }
