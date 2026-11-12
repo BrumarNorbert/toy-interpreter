@@ -9,16 +9,19 @@ import interpreter.model.stmt.*;
 import interpreter.model.value.*;
 import interpreter.repository.Repository;
 import interpreter.view.Examples;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class ControllerTest {
-    private static PrgState newState(IStmt program) {
-        return PrgState.of(program);
-    }
+    @TempDir
+    Path dir;
 
-    private static PrgState run(IStmt program) throws MyException {
-        PrgState state = newState(program);
-        new Controller(new Repository(state), false).allStep(); // display off
+    private PrgState run(IStmt program) throws MyException {
+        PrgState state = PrgState.of(program);
+        var repo = new Repository(state, dir.resolve("log.txt").toString());
+        new Controller(repo, false).allStep(); // display off
         return state;
     }
 
@@ -43,14 +46,14 @@ class ControllerTest {
 
     @Test void oneStepOnEmptyStackThrows() throws MyException {
         PrgState state = run(new NopStmt());
-        Controller c = new Controller(new Repository(state), false);
+        Controller c = new Controller(new Repository(state, dir.resolve("log2.txt").toString()), false);
         var ex = assertThrows(StatementException.class, () -> c.oneStep(state));
         assertEquals("execution stack is empty", ex.getMessage());
     }
 
     @Test void oneStepExecutesExactlyOneStatement() throws MyException {
-        PrgState state = newState(Examples.EX1);
-        Controller c = new Controller(new Repository(state), false);
+        PrgState state = PrgState.of(Examples.EX1);
+        Controller c = new Controller(new Repository(state, dir.resolve("log3.txt").toString()), false);
         c.oneStep(state); // S1: CompStmt -> pushes two statements
         assertFalse(state.getExeStack().isEmpty());
         assertEquals(0, state.getOut().size());
@@ -60,5 +63,34 @@ class ControllerTest {
         var ex = assertThrows(StatementException.class, () -> run(Examples.EX4));
         assertEquals("declared type of variable a and type of the assigned expression do not match",
                 ex.getMessage());
+    }
+
+    // ---- log file
+    @Test void logFileContainsTheFourSectionsInOrder() throws Exception {
+        run(Examples.EX1);
+        String log = Files.readString(dir.resolve("log.txt"));
+        int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"),
+            c = log.indexOf("Out:"), d = log.indexOf("FileTable:");
+        assertTrue(0 <= a && a < b && b < c && c < d);
+    }
+
+    @Test void logFileHoldsTheInitialStateAndTheStateAfterEveryStep() throws Exception {
+        run(Examples.EX1); // 5 steps -> 6 states
+        String log = Files.readString(dir.resolve("log.txt"));
+        assertEquals(6, log.split("ExeStack:", -1).length - 1);
+    }
+
+    @Test void logFileEndsWithTheFinalOutput() throws Exception {
+        run(Examples.EX2);
+        String log = Files.readString(dir.resolve("log.txt"));
+        assertTrue(log.contains("a --> 17"));
+        assertTrue(log.contains("b --> 18"));
+        assertTrue(log.stripTrailing().endsWith("Out:\n18\nFileTable:"));
+    }
+
+    @Test void theStateBeforeTheFailingStepIsStillLogged() {
+        assertThrows(StatementException.class, () -> run(Examples.EX4));
+        // the failing statement was popped before it threw: the log has the states up to there
+        assertDoesNotThrow(() -> assertTrue(Files.readString(dir.resolve("log.txt")).contains("a --> false")));
     }
 }

@@ -61,7 +61,7 @@ public class TextMenu {
         }
         PrgState state = PrgState.of(programs.get(selected));
         try {
-            new Controller(new Repository(state), true).allStep();
+            new Controller(new Repository(state, "log" + (selected + 1) + ".txt"), true).allStep();
         } catch (MyException e) {
             System.out.println("Error: " + e.getMessage());
         }
