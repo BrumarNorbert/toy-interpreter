@@ -9,6 +9,7 @@ import interpreter.model.stmt.*;
 import interpreter.model.value.*;
 import interpreter.repository.Repository;
 import interpreter.view.Examples;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class ControllerTest {
     }
 
     @Test void labExampleThrowsTypeMismatch() {
-        var ex = assertThrows(StatementException.class, () -> run(Examples.EX4));
+        var ex = assertThrows(StatementException.class, () -> run(Examples.EX_LAB));
         assertEquals("declared type of variable a and type of the assigned expression do not match",
                 ex.getMessage());
     }
@@ -89,8 +90,47 @@ class ControllerTest {
     }
 
     @Test void theStateBeforeTheFailingStepIsStillLogged() {
-        assertThrows(StatementException.class, () -> run(Examples.EX4));
+        assertThrows(StatementException.class, () -> run(Examples.EX_LAB));
         // the failing statement was popped before it threw: the log has the states up to there
         assertDoesNotThrow(() -> assertTrue(Files.readString(dir.resolve("log.txt")).contains("a --> false")));
+    }
+
+    // ---- A3: files and relational expressions
+    @Test void fileExampleReadsBothNumbersAndClosesTheFile() throws Exception {
+        Path in = dir.resolve("test.in");
+        Files.writeString(in, "15\n50\n");
+        PrgState s = run(Examples.fileExample(in.toString()));
+        assertEquals(2, s.getOut().size());
+        assertEquals(new IntValue(15), s.getOut().get(0));
+        assertEquals(new IntValue(50), s.getOut().get(1));
+        assertTrue(s.getFileTable().toMap().isEmpty());
+    }
+
+    @Test void fileExampleWithAnEmptyFilePrintsZeroTwice() throws Exception {
+        Path in = dir.resolve("empty.in");
+        Files.writeString(in, "");
+        PrgState s = run(Examples.fileExample(in.toString()));
+        assertEquals(new IntValue(0), s.getOut().get(0));
+        assertEquals(new IntValue(0), s.getOut().get(1));
+    }
+
+    @Test void fileExampleWithAMissingFileThrowsAStatementException() {
+        var ex = assertThrows(StatementException.class,
+                () -> run(Examples.fileExample(dir.resolve("missing.in").toString())));
+        assertTrue(ex.getMessage().startsWith("openRFile: cannot open"));
+    }
+
+    @Test void fileExampleLogShowsTheOpenFileInTheFileTable() throws Exception {
+        Path in = dir.resolve("test.in");
+        Files.writeString(in, "15\n50\n");
+        run(Examples.fileExample(in.toString()));
+        String log = Files.readString(dir.resolve("log.txt"));
+        assertTrue(log.contains("FileTable:\n" + in));
+    }
+
+    @Test void example5PrintsFive() throws MyException {
+        PrgState state = run(Examples.EX5);
+        assertEquals(1, state.getOut().size());
+        assertEquals(new IntValue(5), state.getOut().get(0));
     }
 }
