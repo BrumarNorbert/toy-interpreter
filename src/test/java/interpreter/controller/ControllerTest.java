@@ -61,18 +61,18 @@ class ControllerTest {
     }
 
     @Test void labExampleThrowsTypeMismatch() {
-        var ex = assertThrows(StatementException.class, () -> run(Examples.LAB5_EX));
+        var ex = assertThrows(StatementException.class, () -> run(Examples.EX_LAB));
         assertEquals("declared type of variable a and type of the assigned expression do not match",
                 ex.getMessage());
     }
 
     // ---- log file
-    @Test void logFileContainsTheFourSectionsInOrder() throws Exception {
+    @Test void logFileContainsTheFiveSectionsInOrder() throws Exception {
         run(Examples.EX1);
         String log = Files.readString(dir.resolve("log.txt"));
         int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"),
-            c = log.indexOf("Out:"), d = log.indexOf("FileTable:");
-        assertTrue(0 <= a && a < b && b < c && c < d);
+            c = log.indexOf("Out:"), d = log.indexOf("FileTable:"), e = log.indexOf("Heap:");
+        assertTrue(0 <= a && a < b && b < c && c < d && d < e);
     }
 
     @Test void logFileHoldsTheInitialStateAndTheStateAfterEveryStep() throws Exception {
@@ -86,11 +86,11 @@ class ControllerTest {
         String log = Files.readString(dir.resolve("log.txt"));
         assertTrue(log.contains("a --> 17"));
         assertTrue(log.contains("b --> 18"));
-        assertTrue(log.stripTrailing().endsWith("Out:\n18\nFileTable:"));
+        assertTrue(log.stripTrailing().endsWith("Out:\n18\nFileTable:\nHeap:"));
     }
 
     @Test void theStateBeforeTheFailingStepIsStillLogged() {
-        assertThrows(StatementException.class, () -> run(Examples.LAB5_EX));
+        assertThrows(StatementException.class, () -> run(Examples.EX_LAB));
         // the failing statement was popped before it threw: the log has the states up to there
         assertDoesNotThrow(() -> assertTrue(Files.readString(dir.resolve("log.txt")).contains("a --> false")));
     }
@@ -132,5 +132,11 @@ class ControllerTest {
         PrgState state = run(Examples.EX5);
         assertEquals(1, state.getOut().size());
         assertEquals(new IntValue(5), state.getOut().get(0));
+    }
+
+    @Test void example6PrintsTrue() throws MyException {
+        PrgState state = run(Examples.EX6);
+        assertEquals(1, state.getOut().size());
+        assertEquals(new BoolValue(true), state.getOut().get(0));
     }
 }

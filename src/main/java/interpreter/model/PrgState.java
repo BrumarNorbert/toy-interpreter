@@ -1,9 +1,11 @@
 package interpreter.model;
 
 import interpreter.model.adt.IDictionary;
+import interpreter.model.adt.IHeap;
 import interpreter.model.adt.IList;
 import interpreter.model.adt.IStack;
 import interpreter.model.adt.MyDictionary;
+import interpreter.model.adt.MyHeap;
 import interpreter.model.adt.MyList;
 import interpreter.model.adt.MyStack;
 import interpreter.model.stmt.IStmt;
@@ -11,21 +13,24 @@ import interpreter.model.value.IValue;
 import interpreter.model.value.StringValue;
 import java.io.BufferedReader;
 import java.util.StringJoiner;
+import java.util.TreeMap;
 
 public class PrgState {
     private IStack<IStmt> exeStack;
     private IDictionary<String, IValue> symTable;
     private IList<IValue> out;
     private IDictionary<StringValue, BufferedReader> fileTable; // new in A3
+    private IHeap heap;                                         // new in A4
     private final IStmt originalProgram; // statements are immutable records -> no deep copy needed
 
     public PrgState(IStack<IStmt> exeStack, IDictionary<String, IValue> symTable,
                     IList<IValue> out, IDictionary<StringValue, BufferedReader> fileTable,
-                    IStmt program) {
+                    IHeap heap, IStmt program) {
         this.exeStack = exeStack;
         this.symTable = symTable;
         this.out = out;
         this.fileTable = fileTable;
+        this.heap = heap;
         this.originalProgram = program;
         exeStack.push(program);
     }
@@ -33,7 +38,7 @@ public class PrgState {
     /** A state with empty structures; only this factory changes when a new structure is added. */
     public static PrgState of(IStmt program) {
         return new PrgState(new MyStack<>(), new MyDictionary<>(), new MyList<>(),
-                new MyDictionary<>(), program);
+                new MyDictionary<>(), new MyHeap(), program);
     }
 
     public IStack<IStmt> getExeStack() { return exeStack; }
@@ -44,6 +49,8 @@ public class PrgState {
     public void setOut(IList<IValue> out) { this.out = out; }
     public IDictionary<StringValue, BufferedReader> getFileTable() { return fileTable; }
     public void setFileTable(IDictionary<StringValue, BufferedReader> fileTable) { this.fileTable = fileTable; }
+    public IHeap getHeap() { return heap; }
+    public void setHeap(IHeap heap) { this.heap = heap; }
     public IStmt getOriginalProgram() { return originalProgram; }
 
     // shown on the console after each step
@@ -51,7 +58,7 @@ public class PrgState {
         StringJoiner files = new StringJoiner(", ", "{", "}");
         fileTable.toMap().keySet().forEach(f -> files.add(f.val()));
         return "ExeStack: " + exeStack + "\nSymTable: " + symTable + "\nOut: " + out
-                + "\nFileTable: " + files + "\n";
+                + "\nFileTable: " + files + "\nHeap: " + heap + "\n";
     }
 
     // written to the log file: four sections, one element per line, top of the stack first
@@ -65,6 +72,8 @@ public class PrgState {
         out.toList().forEach(v -> sb.append(v).append('\n'));
         sb.append("FileTable:\n");
         fileTable.toMap().keySet().forEach(f -> sb.append(f.val()).append('\n'));
+        sb.append("Heap:\n");
+        new TreeMap<>(heap.getContent()).forEach((a, v) -> sb.append(a).append(" --> ").append(v).append('\n'));
         return sb.toString();
     }
 }
