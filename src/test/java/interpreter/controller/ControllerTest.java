@@ -61,7 +61,7 @@ class ControllerTest {
     }
 
     @Test void labExampleThrowsTypeMismatch() {
-        var ex = assertThrows(StatementException.class, () -> run(Examples.EX_LAB));
+        var ex = assertThrows(StatementException.class, () -> run(Examples.LAB5_EX));
         assertEquals("declared type of variable a and type of the assigned expression do not match",
                 ex.getMessage());
     }
@@ -90,7 +90,7 @@ class ControllerTest {
     }
 
     @Test void theStateBeforeTheFailingStepIsStillLogged() {
-        assertThrows(StatementException.class, () -> run(Examples.EX_LAB));
+        assertThrows(StatementException.class, () -> run(Examples.LAB5_EX));
         // the failing statement was popped before it threw: the log has the states up to there
         assertDoesNotThrow(() -> assertTrue(Files.readString(dir.resolve("log.txt")).contains("a --> false")));
     }
