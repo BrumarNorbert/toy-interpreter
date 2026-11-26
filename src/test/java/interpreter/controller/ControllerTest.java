@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import interpreter.exceptions.MyException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
+import interpreter.model.exp.*;
 import interpreter.model.stmt.*;
+import interpreter.model.type.*;
 import interpreter.model.value.*;
 import interpreter.repository.Repository;
 import interpreter.view.Examples;
@@ -75,10 +77,10 @@ class ControllerTest {
         assertTrue(0 <= a && a < b && b < c && c < d && d < e);
     }
 
-    @Test void logFileHoldsTheInitialStateAndTheStateAfterEveryStep() throws Exception {
-        run(Examples.EX1); // 5 steps -> 6 states
+    @Test void logFileHoldsTheInitialStateAndTwoBlocksPerStep() throws Exception {
+        run(Examples.EX1); // 5 steps: initial state + (before GC, after GC) per step = 11 blocks
         String log = Files.readString(dir.resolve("log.txt"));
-        assertEquals(6, log.split("ExeStack:", -1).length - 1);
+        assertEquals(11, log.split("ExeStack:", -1).length - 1);
     }
 
     @Test void logFileEndsWithTheFinalOutput() throws Exception {
@@ -138,5 +140,46 @@ class ControllerTest {
         PrgState state = run(Examples.EX6);
         assertEquals(1, state.getOut().size());
         assertEquals(new BoolValue(true), state.getOut().get(0));
+    }
+
+    // ---- A4: garbage collection inside the controller
+    private static IExp num(int n) { return new ValueExp(new IntValue(n)); }
+
+    // Ref int v; new(v, 20); Ref Ref int a; new(a, v); new(v, 30); print(rH(rH(a)))   (Ex9)
+    private static IStmt ex9() {
+        return new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+                new CompStmt(new NewStmt("v", num(20)),
+                        new CompStmt(new VarDeclStmt("a", new RefType(new RefType(new IntType()))),
+                                new CompStmt(new NewStmt("a", new VarExp("v")),
+                                        new CompStmt(new NewStmt("v", num(30)),
+                                                new PrintStmt(new ReadHeapExp(new ReadHeapExp(new VarExp("a")))))))));
+    }
+
+    @Test void ex9PrintsTwentyWithTheSafeCollector() throws MyException {
+        PrgState state = run(ex9());
+        assertEquals(1, state.getOut().size());
+        assertEquals(new IntValue(20), state.getOut().get(0));
+    }
+
+    @Test void ex9KeepsAllThreeLocationsBecauseTheyAreAllReachable() throws MyException {
+        PrgState state = run(ex9());
+        assertEquals(java.util.Set.of(1, 2, 3), state.getHeap().getContent().keySet());
+    }
+
+    @Test void anUnreachableLocationIsRemovedAfterTheStep() throws MyException {
+        // Ref int v; new(v, 20); new(v, 30): location 1 is garbage as soon as v points to 2
+        PrgState state = run(new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+                new CompStmt(new NewStmt("v", num(20)), new NewStmt("v", num(30)))));
+        assertEquals(java.util.Set.of(2), state.getHeap().getContent().keySet());
+        assertEquals(new IntValue(30), state.getHeap().get(2));
+    }
+
+    @Test void theLogShowsTheHeapBeforeAndAfterTheCollection() throws Exception {
+        run(new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+                new CompStmt(new NewStmt("v", num(20)), new NewStmt("v", num(30)))));
+        String log = Files.readString(dir.resolve("log.txt"));
+        // before the collection both locations exist, after it only location 2
+        assertTrue(log.contains("Heap:\n1 --> 20\n2 --> 30\n"));
+        assertTrue(log.stripTrailing().endsWith("Heap:\n2 --> 30"));
     }
 }
