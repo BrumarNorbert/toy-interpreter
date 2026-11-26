@@ -136,8 +136,8 @@ class ControllerTest {
         assertEquals(new IntValue(5), state.getOut().get(0));
     }
 
-    @Test void example6PrintsTrue() throws MyException {
-        PrgState state = run(Examples.EX6);
+    @Test void exampleWithNotEqualPrintsTrue() throws MyException {
+        PrgState state = run(Examples.EX_REL);
         assertEquals(1, state.getOut().size());
         assertEquals(new BoolValue(true), state.getOut().get(0));
     }
@@ -181,5 +181,44 @@ class ControllerTest {
         // before the collection both locations exist, after it only location 2
         assertTrue(log.contains("Heap:\n1 --> 20\n2 --> 30\n"));
         assertTrue(log.stripTrailing().endsWith("Heap:\n2 --> 30"));
+    }
+
+    // ---- A4: the examples of the lab sheet
+    private static final IntType INT = new IntType();
+
+    @Test void example6HasTheExpectedHeapSymTableAndOut() throws MyException {
+        PrgState s = run(Examples.EX6);
+        assertEquals(java.util.Map.of(1, new IntValue(20), 2, new RefValue(1, INT)), s.getHeap().getContent());
+        assertEquals(java.util.Map.of("v", new RefValue(1, INT), "a", new RefValue(2, new RefType(INT))),
+                s.getSymTable().toMap());
+        assertEquals(java.util.List.of(new RefValue(1, INT), new RefValue(2, new RefType(INT))),
+                s.getOut().toList());
+    }
+
+    @Test void example7PrintsTwentyAndTwentyFive() throws MyException {
+        PrgState s = run(Examples.EX7);
+        assertEquals(java.util.List.of(new IntValue(20), new IntValue(25)), s.getOut().toList());
+        assertEquals(java.util.Set.of(1, 2), s.getHeap().getContent().keySet());
+    }
+
+    @Test void example8WritesToTheHeap() throws MyException {
+        PrgState s = run(Examples.EX8);
+        assertEquals(java.util.List.of(new IntValue(20), new IntValue(35)), s.getOut().toList());
+        assertEquals(java.util.Map.of(1, new IntValue(30)), s.getHeap().getContent());
+        assertEquals(java.util.Map.of("v", new RefValue(1, INT)), s.getSymTable().toMap());
+    }
+
+    @Test void example9PrintsTwentyThanksToTheSafeCollector() throws MyException {
+        assertEquals(java.util.List.of(new IntValue(20)), run(Examples.EX9).getOut().toList());
+    }
+
+    @Test void example10CountsDownFromFourToZero() throws MyException {
+        assertEquals(java.util.List.of(new IntValue(4), new IntValue(3), new IntValue(2),
+                new IntValue(1), new IntValue(0)), run(Examples.EX10).getOut().toList());
+    }
+
+    @Test void theMenuListHasTenNumberedExamplesFirst() {
+        assertEquals(Examples.EX1, Examples.ALL.get(0));
+        assertEquals(Examples.EX10, Examples.ALL.get(9));
     }
 }

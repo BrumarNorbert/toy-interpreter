@@ -60,13 +60,58 @@ public final class Examples {
                                             new PrintStmt(new VarExp("a")),
                                             new PrintStmt(new VarExp("b")))))));
 
-    // Lab example: bool a; a = 2; print(a) (fails with a type mismatch)
-    public static final IStmt LAB5_EX = new CompStmt(new VarDeclStmt("a", new BoolType()),
+    // Ex6: Ref int v; new(v, 20); Ref Ref int a; new(a, v); print(v); print(a)
+    public static final IStmt EX6 = new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+            new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
+                    new CompStmt(new VarDeclStmt("a", new RefType(new RefType(new IntType()))),
+                            new CompStmt(new NewStmt("a", new VarExp("v")),
+                                    new CompStmt(new PrintStmt(new VarExp("v")),
+                                            new PrintStmt(new VarExp("a")))))));
+
+    // Ex7: Ref int v; new(v, 20); Ref Ref int a; new(a, v); print(rH(v)); print(rH(rH(a)) + 5)
+    public static final IStmt EX7 = new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+            new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
+                    new CompStmt(new VarDeclStmt("a", new RefType(new RefType(new IntType()))),
+                            new CompStmt(new NewStmt("a", new VarExp("v")),
+                                    new CompStmt(new PrintStmt(new ReadHeapExp(new VarExp("v"))),
+                                            new PrintStmt(new ArithExp(ArithOp.ADD,
+                                                    new ReadHeapExp(new ReadHeapExp(new VarExp("a"))),
+                                                    new ValueExp(new IntValue(5)))))))));
+
+    // Ex8: Ref int v; new(v, 20); print(rH(v)); wH(v, 30); print(rH(v) + 5)
+    public static final IStmt EX8 = new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+            new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
+                    new CompStmt(new PrintStmt(new ReadHeapExp(new VarExp("v"))),
+                            new CompStmt(new WriteHeapStmt("v", new ValueExp(new IntValue(30))),
+                                    new PrintStmt(new ArithExp(ArithOp.ADD,
+                                            new ReadHeapExp(new VarExp("v")),
+                                            new ValueExp(new IntValue(5))))))));
+
+    // Ex9: Ref int v; new(v, 20); Ref Ref int a; new(a, v); new(v, 30); print(rH(rH(a)))
+    public static final IStmt EX9 = new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+            new CompStmt(new NewStmt("v", new ValueExp(new IntValue(20))),
+                    new CompStmt(new VarDeclStmt("a", new RefType(new RefType(new IntType()))),
+                            new CompStmt(new NewStmt("a", new VarExp("v")),
+                                    new CompStmt(new NewStmt("v", new ValueExp(new IntValue(30))),
+                                            new PrintStmt(new ReadHeapExp(new ReadHeapExp(new VarExp("a")))))))));
+
+    // Ex10: int v; v = 4; (while (v > 0) (print(v); v = v - 1)); print(v)
+    public static final IStmt EX10 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new CompStmt(new AssignStmt("v", new ValueExp(new IntValue(4))),
+                    new CompStmt(new WhileStmt(
+                            new RelationalExp(RelOp.GT, new VarExp("v"), new ValueExp(new IntValue(0))),
+                            new CompStmt(new PrintStmt(new VarExp("v")),
+                                    new AssignStmt("v", new ArithExp(ArithOp.SUB,
+                                            new VarExp("v"), new ValueExp(new IntValue(1)))))),
+                            new PrintStmt(new VarExp("v")))));
+
+    // Lab example: bool a; a = 2; print(a)   (fails with a type mismatch)
+    public static final IStmt EX_LAB = new CompStmt(new VarDeclStmt("a", new BoolType()),
             new CompStmt(new AssignStmt("a", new ValueExp(new IntValue(2))),
                     new PrintStmt(new VarExp("a"))));
 
-    // Ex6 AKA Lab Ex: int a; int b; bool c; a = 1; b = 2; c = a != b; print(c)
-    public static final IStmt LAB7_EX = new CompStmt(new VarDeclStmt("a", new IntType()),
+    // Lab example: int a; int b; bool c; a = 1; b = 2; c = a != b; print(c)
+    public static final IStmt EX_REL = new CompStmt(new VarDeclStmt("a", new IntType()),
             new CompStmt(new VarDeclStmt("b", new IntType()),
                     new CompStmt(new VarDeclStmt("c", new BoolType()),
                             new CompStmt(new AssignStmt("a", new ValueExp(new IntValue(1))),
@@ -75,5 +120,6 @@ public final class Examples {
                                                     new RelationalExp(RelOp.NE, new VarExp("a"), new VarExp("b"))),
                                                     new PrintStmt(new VarExp("c"))))))));
 
-    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, LAB5_EX, LAB7_EX);
+    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10,
+            EX_LAB, EX_REL);
 }

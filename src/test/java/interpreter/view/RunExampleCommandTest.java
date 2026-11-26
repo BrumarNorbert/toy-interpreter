@@ -46,7 +46,7 @@ class RunExampleCommandTest {
     }
 
     @Test void interpreterErrorsAreCaughtAndPrintedAsMessages() {
-        command(Examples.LAB5_EX).execute(); // the lab example: type mismatch
+        command(Examples.EX_LAB).execute(); // the lab example: type mismatch
         assertTrue(captured.toString().contains(
                 "Error: declared type of variable a and type of the assigned expression do not match"));
     }
