@@ -18,17 +18,18 @@ public class Controller {
         return state;
     }
 
+    // one program state only, until the scheduler is written
     public void allStep() throws MyException {
-        PrgState prg = repo.getCrtPrg();
-        repo.logPrgStateExec();
+        PrgState prg = repo.getPrgList().get(0);
+        repo.logPrgStateExec(prg);
         display(prg);
         while (!prg.getExeStack().isEmpty()) {
             oneStep(prg);
-            repo.logPrgStateExec();   // the state before the collection
+            repo.logPrgStateExec(prg);   // the state before the collection
             prg.getHeap().setContent(GarbageCollector.safeGarbageCollector(
                     GarbageCollector.getAddrFromSymTable(prg.getSymTable().toMap().values()),
                     prg.getHeap().getContent()));
-            repo.logPrgStateExec();   // the state after the collection
+            repo.logPrgStateExec(prg);   // the state after the collection
             display(prg);
         }
     }
