@@ -51,7 +51,7 @@ class ControllerTest {
         PrgState state = run(new NopStmt());
         Controller c = new Controller(new Repository(state, dir.resolve("log2.txt").toString()), false);
         var ex = assertThrows(StatementException.class, () -> c.oneStep(state));
-        assertEquals("execution stack is empty", ex.getMessage());
+        assertEquals("program state stack is empty", ex.getMessage());
     }
 
     @Test void oneStepExecutesExactlyOneStatement() throws MyException {
