@@ -105,7 +105,7 @@ public final class Examples {
                                             new VarExp("v"), new ValueExp(new IntValue(1)))))),
                             new PrintStmt(new VarExp("v")))));
 
-    // Lab example: bool a; a = 2; print(a)   (fails with a type mismatch)
+    // Lab example: bool a; a = 2; print(a)    (fails with a type mismatch)
     public static final IStmt EX_LAB = new CompStmt(new VarDeclStmt("a", new BoolType()),
             new CompStmt(new AssignStmt("a", new ValueExp(new IntValue(2))),
                     new PrintStmt(new VarExp("a"))));
@@ -120,6 +120,11 @@ public final class Examples {
                                                     new RelationalExp(RelOp.NE, new VarExp("a"), new VarExp("b"))),
                                                     new PrintStmt(new VarExp("c"))))))));
 
+    // Lab example: int a; new(a, 2); print(a)   fails
+    public static final IStmt EX_LAB2 = new CompStmt(new VarDeclStmt("a", new IntType()),
+            new CompStmt(new NewStmt("a", new ValueExp(new IntValue(2))),
+                    new PrintStmt(new VarExp("a"))));
+
     public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10,
-            EX_LAB, EX_REL);
+            EX_LAB, EX_REL, EX_LAB2);
 }

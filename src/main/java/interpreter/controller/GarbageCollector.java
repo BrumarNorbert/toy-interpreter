@@ -30,7 +30,7 @@ public final class GarbageCollector {
 
     /**
      * all the addresses the program can still reach: the roots and the address inside every
-     * refvalue stored at a reachable location;  repeats until nothing new is found
+     * refvalue stored at a reachable location; repeats until nothing new is found
      */
     public static Set<Integer> reachableAddresses(Set<Integer> roots, Map<Integer, IValue> heap) {
         Set<Integer> visited = new HashSet<>();
