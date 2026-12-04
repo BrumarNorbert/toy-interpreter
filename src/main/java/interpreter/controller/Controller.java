@@ -19,7 +19,8 @@ public class Controller {
         var stack = state.getExeStack();
         if (stack.isEmpty()) throw new StatementException("execution stack is empty");
         IStmt crtStmt = stack.pop();
-        return crtStmt.execute(state);
+        crtStmt.execute(state); // no thread is created yet: the result is always empty
+        return state;
     }
 
     public void allStep() throws MyException {
