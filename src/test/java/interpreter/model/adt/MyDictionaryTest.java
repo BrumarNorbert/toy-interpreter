@@ -50,4 +50,24 @@ class MyDictionaryTest {
         dict.put("c", 3);
         assertFalse(copy.containsKey("c"));
     }
+
+    @Test void copyHasTheSameEntries() throws ADTException {
+        dict.put("a", 1);
+        dict.put("b", 2);
+        IDictionary<String, Integer> copy = dict.copy();
+        assertEquals(1, copy.lookup("a"));
+        assertEquals(2, copy.lookup("b"));
+        assertEquals(dict.toMap(), copy.toMap());
+    }
+
+    @Test void copyIsIndependentOfTheOriginal() throws ADTException {
+        dict.put("a", 1);
+        IDictionary<String, Integer> copy = dict.copy();
+        copy.update("a", 99);
+        copy.put("c", 3);
+        assertEquals(1, dict.lookup("a"));       // the original is not affected...
+        assertFalse(dict.isDefined("c"));
+        dict.put("d", 4);
+        assertFalse(copy.isDefined("d"));        // ...and neither is the copy
+    }
 }
