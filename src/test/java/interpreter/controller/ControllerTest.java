@@ -3,6 +3,7 @@ package interpreter.controller;
 import static org.junit.jupiter.api.Assertions.*;
 
 import interpreter.exceptions.MyException;
+import interpreter.exceptions.ExpressionException;
 import interpreter.exceptions.StatementException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.*;
@@ -24,7 +25,11 @@ class ControllerTest {
     private PrgState run(IStmt program) throws MyException {
         PrgState state = PrgState.of(program);
         var repo = new Repository(state, dir.resolve("log.txt").toString());
-        new Controller(repo, false).allStep(); // display off
+        try {
+            new Controller(repo, false).allStep(); // display off
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
         return state;
     }
 
@@ -47,21 +52,6 @@ class ControllerTest {
         assertEquals(new IntValue(2), state.getOut().get(0));
     }
 
-    @Test void oneStepOnEmptyStackThrows() throws MyException {
-        PrgState state = run(new NopStmt());
-        Controller c = new Controller(new Repository(state, dir.resolve("log2.txt").toString()), false);
-        var ex = assertThrows(StatementException.class, () -> c.oneStep(state));
-        assertEquals("program state stack is empty", ex.getMessage());
-    }
-
-    @Test void oneStepExecutesExactlyOneStatement() throws MyException {
-        PrgState state = PrgState.of(Examples.EX1);
-        Controller c = new Controller(new Repository(state, dir.resolve("log3.txt").toString()), false);
-        c.oneStep(state); // S1: CompStmt -> pushes two statements
-        assertFalse(state.getExeStack().isEmpty());
-        assertEquals(0, state.getOut().size());
-    }
-
     @Test void labExampleThrowsTypeMismatch() {
         var ex = assertThrows(StatementException.class, () -> run(Examples.EX_LAB));
         assertEquals("declared type of variable a and type of the assigned expression do not match",
@@ -77,10 +67,10 @@ class ControllerTest {
         assertTrue(0 <= a && a < b && b < c && c < d && d < e);
     }
 
-    @Test void logFileHoldsTheInitialStateAndTwoBlocksPerStep() throws Exception {
-        run(Examples.EX1); // 5 steps: initial state + (before GC, after GC) per step = 11 blocks
+    @Test void logFileHoldsABeforeAndAnAfterBlockForEveryRound() throws Exception {
+        run(Examples.EX1); // 5 rounds (one step each) -> 5 * 2 = 10 blocks
         String log = Files.readString(dir.resolve("log.txt"));
-        assertEquals(11, log.split("ExeStack:", -1).length - 1);
+        assertEquals(10, log.split("ExeStack:", -1).length - 1);
     }
 
     @Test void logFileEndsWithTheFinalOutput() throws Exception {
@@ -169,16 +159,18 @@ class ControllerTest {
     @Test void anUnreachableLocationIsRemovedAfterTheStep() throws MyException {
         // Ref int v; new(v, 20); new(v, 30): location 1 is garbage as soon as v points to 2
         PrgState state = run(new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
-                new CompStmt(new NewStmt("v", num(20)), new NewStmt("v", num(30)))));
+                new CompStmt(new NewStmt("v", num(20)),
+                        new CompStmt(new NewStmt("v", num(30)), new NopStmt()))));
         assertEquals(java.util.Set.of(2), state.getHeap().getContent().keySet());
         assertEquals(new IntValue(30), state.getHeap().get(2));
     }
 
     @Test void theLogShowsTheHeapBeforeAndAfterTheCollection() throws Exception {
         run(new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
-                new CompStmt(new NewStmt("v", num(20)), new NewStmt("v", num(30)))));
+                new CompStmt(new NewStmt("v", num(20)),
+                        new CompStmt(new NewStmt("v", num(30)), new NopStmt()))));
         String log = Files.readString(dir.resolve("log.txt"));
-        // before the collection both locations exist, after it only location 2
+        // after new(v, 30) both locations exist; the collector runs before the next round, then only 2
         assertTrue(log.contains("Heap:\n1 --> 20\n2 --> 30\n"));
         assertTrue(log.stripTrailing().endsWith("Heap:\n2 --> 30"));
     }
@@ -220,5 +212,104 @@ class ControllerTest {
     @Test void theMenuListHasTenNumberedExamplesFirst() {
         assertEquals(Examples.EX1, Examples.ALL.get(0));
         assertEquals(Examples.EX10, Examples.ALL.get(9));
+    }
+
+    // ---- A5: the scheduler
+    // int v; Ref int a; v = 10; new(a, 22);
+    // fork(wH(a, 30); v = 32; print(v); print(rH(a))); print(v); print(rH(a))      (Ex11)
+    private static IStmt ex11() {
+        IStmt child = new CompStmt(new WriteHeapStmt("a", num(30)),
+                new CompStmt(new AssignStmt("v", num(32)),
+                        new CompStmt(new PrintStmt(new VarExp("v")),
+                                new PrintStmt(new ReadHeapExp(new VarExp("a"))))));
+        return new CompStmt(new VarDeclStmt("v", new IntType()),
+                new CompStmt(new VarDeclStmt("a", new RefType(new IntType())),
+                        new CompStmt(new AssignStmt("v", num(10)),
+                                new CompStmt(new NewStmt("a", num(22)),
+                                        new CompStmt(new ForkStmt(child),
+                                                new CompStmt(new PrintStmt(new VarExp("v")),
+                                                        new PrintStmt(new ReadHeapExp(new VarExp("a")))))))));
+    }
+
+    @Test void removeCompletedPrgKeepsOnlyTheRunningStates() throws MyException {
+        PrgState running = PrgState.of(new NopStmt());
+        PrgState finished = PrgState.of(new NopStmt());
+        finished.oneStep();
+        var controller = new Controller(new Repository(running, dir.resolve("l.txt").toString()), false);
+        var kept = controller.removeCompletedPrg(new java.util.ArrayList<>(java.util.List.of(running, finished)));
+        assertEquals(java.util.List.of(running), kept);
+        kept.add(finished); // the result is a mutable list: the new threads are added to it
+    }
+
+    @Test void ex11GivesTheResultOfTheLabSheet() throws MyException {
+        PrgState main = run(ex11());
+        // the prints of the two threads happen in different rounds, so the order is fixed here
+        assertEquals(java.util.List.of(new IntValue(10), new IntValue(30), new IntValue(32), new IntValue(30)),
+                main.getOut().toList());
+        assertEquals(java.util.Map.of(1, new IntValue(30)), main.getHeap().getContent());
+        assertEquals(java.util.Map.of("v", new IntValue(10), "a", new RefValue(1, INT)),
+                main.getSymTable().toMap());
+    }
+
+    @Test void theRepositoryKeepsTheStatesOfTheLastRound() throws Exception {
+        PrgState main = PrgState.of(ex11());
+        var repo = new Repository(main, dir.resolve("log.txt").toString());
+        new Controller(repo, false).allStep();
+        // the main thread finishes first (round 13); the child runs on alone until round 17
+        var states = repo.getPrgList();
+        assertEquals(1, states.size());
+        PrgState child = states.get(0);
+        assertNotEquals(main.getId(), child.getId());
+        assertEquals(new IntValue(32), child.getSymTable().lookup("v"));
+        assertEquals(new IntValue(10), main.getSymTable().lookup("v")); // the copy kept the threads apart
+        assertFalse(child.isNotCompleted());
+        assertFalse(main.isNotCompleted());
+    }
+
+    @Test void theLogShowsTheStatesOfBothThreadsWithTheirIds() throws Exception {
+        PrgState state = PrgState.of(ex11());
+        var repo = new Repository(state, dir.resolve("log.txt").toString());
+        new Controller(repo, false).allStep();
+        String log = Files.readString(dir.resolve("log.txt"));
+        for (PrgState p : repo.getPrgList()) assertTrue(log.contains("Id: " + p.getId() + "\n"));
+    }
+
+    @Test void aLocationReachableOnlyFromAChildThreadIsNotCollected() throws MyException {
+        // Ref int v; new(v, 20); fork(nop; nop; nop; print(rH(v))); new(v, 30)
+        // after new(v, 30) the main thread no longer refers to location 1, the child still does
+        IStmt child = new CompStmt(new NopStmt(), new CompStmt(new NopStmt(), new CompStmt(new NopStmt(),
+                new PrintStmt(new ReadHeapExp(new VarExp("v"))))));
+        PrgState main = run(new CompStmt(new VarDeclStmt("v", new RefType(new IntType())),
+                new CompStmt(new NewStmt("v", num(20)),
+                        new CompStmt(new ForkStmt(child), new NewStmt("v", num(30))))));
+        assertEquals(java.util.List.of(new IntValue(20)), main.getOut().toList());
+    }
+
+    @Test void anErrorInAChildThreadReachesTheCallerAsAnInterpreterException() {
+        // fork(print(1 / 0))
+        IStmt child = new PrintStmt(new ArithExp(ArithOp.DIV, num(1), num(0)));
+        var ex = assertThrows(ExpressionException.class, () -> run(new ForkStmt(child)));
+        assertEquals("division by zero", ex.getMessage());
+    }
+
+    @Test void theSchedulerCanBeRunAgainAfterAnError() {
+        assertThrows(ExpressionException.class,
+                () -> run(new ForkStmt(new PrintStmt(new ArithExp(ArithOp.DIV, num(1), num(0))))));
+        assertDoesNotThrow(() -> run(Examples.EX1)); // the executor of the first run was shut down
+    }
+
+    @Test void aForkInsideAWhileCreatesOneThreadPerIteration() throws Exception {
+        // int n; n = 3; while (n > 0) (fork(print(n)); n = n - 1)
+        // each child prints the value of n it was created with (it got a copy of the SymTable)
+        IStmt program = new CompStmt(new VarDeclStmt("n", new IntType()),
+                new CompStmt(new AssignStmt("n", num(3)),
+                        new WhileStmt(new RelationalExp(RelOp.GT, new VarExp("n"), num(0)),
+                                new CompStmt(new ForkStmt(new PrintStmt(new VarExp("n"))),
+                                        new AssignStmt("n", new ArithExp(ArithOp.SUB, new VarExp("n"), num(1)))))));
+        PrgState main = run(program);
+        // the children may print in the same round: the order of Out is not fixed, the values are
+        var printed = main.getOut().toList().stream().map(Object::toString).sorted().toList();
+        assertEquals(java.util.List.of("1", "2", "3"), printed);
+        assertEquals(new IntValue(0), main.getSymTable().lookup("n"));
     }
 }

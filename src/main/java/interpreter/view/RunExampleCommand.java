@@ -23,6 +23,9 @@ public class RunExampleCommand extends Command {
             controller.allStep();
         } catch (MyException e) { // errors the controller cannot solve
             System.out.println("Error: " + e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt(); // keep the interrupt flag
+            System.out.println("Error: the execution was interrupted");
         }
     }
 }

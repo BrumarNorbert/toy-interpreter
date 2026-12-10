@@ -38,7 +38,11 @@ class WhileStmtTest {
 
     private PrgState run(IStmt program) throws MyException {
         PrgState s = PrgState.of(program);
-        new Controller(new Repository(s, dir.resolve("log.txt").toString()), false).allStep();
+        try {
+            new Controller(new Repository(s, dir.resolve("log.txt").toString()), false).allStep();
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
         return s;
     }
 
