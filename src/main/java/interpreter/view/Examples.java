@@ -105,7 +105,21 @@ public final class Examples {
                                             new VarExp("v"), new ValueExp(new IntValue(1)))))),
                             new PrintStmt(new VarExp("v")))));
 
-    // Lab example: bool a; a = 2; print(a)    (fails with a type mismatch)
+    // Ex11: int v; Ref int a; v = 10; new(a, 22);
+    //       fork(wH(a, 30); v = 32; print(v); print(rH(a))); print(v); print(rH(a))
+    public static final IStmt EX11 = new CompStmt(new VarDeclStmt("v", new IntType()),
+            new CompStmt(new VarDeclStmt("a", new RefType(new IntType())),
+                    new CompStmt(new AssignStmt("v", new ValueExp(new IntValue(10))),
+                            new CompStmt(new NewStmt("a", new ValueExp(new IntValue(22))),
+                                    new CompStmt(new ForkStmt(
+                                            new CompStmt(new WriteHeapStmt("a", new ValueExp(new IntValue(30))),
+                                                    new CompStmt(new AssignStmt("v", new ValueExp(new IntValue(32))),
+                                                            new CompStmt(new PrintStmt(new VarExp("v")),
+                                                                    new PrintStmt(new ReadHeapExp(new VarExp("a"))))))),
+                                            new CompStmt(new PrintStmt(new VarExp("v")),
+                                                    new PrintStmt(new ReadHeapExp(new VarExp("a")))))))));
+
+    // Lab example: bool a; a = 2; print(a)   (fails with a type mismatch)
     public static final IStmt EX_LAB = new CompStmt(new VarDeclStmt("a", new BoolType()),
             new CompStmt(new AssignStmt("a", new ValueExp(new IntValue(2))),
                     new PrintStmt(new VarExp("a"))));
@@ -120,11 +134,6 @@ public final class Examples {
                                                     new RelationalExp(RelOp.NE, new VarExp("a"), new VarExp("b"))),
                                                     new PrintStmt(new VarExp("c"))))))));
 
-    // Lab example: int a; new(a, 2); print(a)   fails
-    public static final IStmt EX_LAB2 = new CompStmt(new VarDeclStmt("a", new IntType()),
-            new CompStmt(new NewStmt("a", new ValueExp(new IntValue(2))),
-                    new PrintStmt(new VarExp("a"))));
-
-    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10,
-            EX_LAB, EX_REL, EX_LAB2);
+    public static final List<IStmt> ALL = List.of(EX1, EX2, EX3, EX4, EX5, EX6, EX7, EX8, EX9, EX10, EX11,
+            EX_LAB, EX_REL);
 }

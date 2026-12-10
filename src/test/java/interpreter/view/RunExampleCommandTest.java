@@ -55,4 +55,22 @@ class RunExampleCommandTest {
         command(Examples.EX2).execute();
         assertFalse(captured.toString().contains("Error"));
     }
+
+    @Test void theForkExampleRunsFromTheCommandAndPrintsTheStatesOfBothThreads() {
+        var repo = new Repository(PrgState.of(Examples.EX11), dir.resolve("log.txt").toString());
+        new RunExampleCommand("11", "fork", new Controller(repo, true)).execute();
+        String console = captured.toString();
+        assertFalse(console.contains("Error"));
+        assertTrue(console.contains("Out: {10, 30, 32, 30}"));
+        assertEquals(2, console.lines().filter(l -> l.startsWith("Id: ")).distinct().count()); // main + child
+    }
+
+    @Test void anErrorInAChildThreadIsPrintedAsAMessage() {
+        var failing = new interpreter.model.stmt.ForkStmt(new interpreter.model.stmt.PrintStmt(
+                new interpreter.model.exp.ArithExp(interpreter.model.exp.ArithOp.DIV,
+                        new interpreter.model.exp.ValueExp(new interpreter.model.value.IntValue(1)),
+                        new interpreter.model.exp.ValueExp(new interpreter.model.value.IntValue(0)))));
+        command(failing).execute();
+        assertTrue(captured.toString().contains("Error: division by zero"));
+    }
 }

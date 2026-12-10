@@ -209,28 +209,13 @@ class ControllerTest {
                 new IntValue(1), new IntValue(0)), run(Examples.EX10).getOut().toList());
     }
 
-    @Test void theMenuListHasTenNumberedExamplesFirst() {
+    @Test void theMenuListHasElevenNumberedExamplesFirst() {
         assertEquals(Examples.EX1, Examples.ALL.get(0));
         assertEquals(Examples.EX10, Examples.ALL.get(9));
+        assertEquals(Examples.EX11, Examples.ALL.get(10));
     }
 
     // ---- A5: the scheduler
-    // int v; Ref int a; v = 10; new(a, 22);
-    // fork(wH(a, 30); v = 32; print(v); print(rH(a))); print(v); print(rH(a))      (Ex11)
-    private static IStmt ex11() {
-        IStmt child = new CompStmt(new WriteHeapStmt("a", num(30)),
-                new CompStmt(new AssignStmt("v", num(32)),
-                        new CompStmt(new PrintStmt(new VarExp("v")),
-                                new PrintStmt(new ReadHeapExp(new VarExp("a"))))));
-        return new CompStmt(new VarDeclStmt("v", new IntType()),
-                new CompStmt(new VarDeclStmt("a", new RefType(new IntType())),
-                        new CompStmt(new AssignStmt("v", num(10)),
-                                new CompStmt(new NewStmt("a", num(22)),
-                                        new CompStmt(new ForkStmt(child),
-                                                new CompStmt(new PrintStmt(new VarExp("v")),
-                                                        new PrintStmt(new ReadHeapExp(new VarExp("a")))))))));
-    }
-
     @Test void removeCompletedPrgKeepsOnlyTheRunningStates() throws MyException {
         PrgState running = PrgState.of(new NopStmt());
         PrgState finished = PrgState.of(new NopStmt());
@@ -242,7 +227,7 @@ class ControllerTest {
     }
 
     @Test void ex11GivesTheResultOfTheLabSheet() throws MyException {
-        PrgState main = run(ex11());
+        PrgState main = run(Examples.EX11);
         // the prints of the two threads happen in different rounds, so the order is fixed here
         assertEquals(java.util.List.of(new IntValue(10), new IntValue(30), new IntValue(32), new IntValue(30)),
                 main.getOut().toList());
@@ -252,7 +237,7 @@ class ControllerTest {
     }
 
     @Test void theRepositoryKeepsTheStatesOfTheLastRound() throws Exception {
-        PrgState main = PrgState.of(ex11());
+        PrgState main = PrgState.of(Examples.EX11);
         var repo = new Repository(main, dir.resolve("log.txt").toString());
         new Controller(repo, false).allStep();
         // the main thread finishes first (round 13); the child runs on alone until round 17
@@ -267,7 +252,7 @@ class ControllerTest {
     }
 
     @Test void theLogShowsTheStatesOfBothThreadsWithTheirIds() throws Exception {
-        PrgState state = PrgState.of(ex11());
+        PrgState state = PrgState.of(Examples.EX11);
         var repo = new Repository(state, dir.resolve("log.txt").toString());
         new Controller(repo, false).allStep();
         String log = Files.readString(dir.resolve("log.txt"));
